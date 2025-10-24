@@ -1,5 +1,6 @@
 // pre_sat_apps.js
 // -----------------------------
+
 //  REPLACE THESE with your Supabase project values:
 const SUPABASE_URL = 'https://piwfimfusutmuqjnhayy.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBpd2ZpbWZ1c3V0bXVxam5oYXl5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTk1NjA2NDgsImV4cCI6MjA3NTEzNjY0OH0.DPBp3cmdQsyGzsUc7uQoXZB4y6kb6x7mR7wRlXG-Ulg';
@@ -103,9 +104,10 @@ function renderAvatars() {
 }
 
 // Track selected avatar
-let selectedAvatar = null;
 function selectAvatar(url, imgElement) {
-  selectedAvatar = url;
+   selectedAvatar = url;
+  document.querySelectorAll('#avatarList img').forEach(img => img.classList.remove('selected'));
+  imgElement.classList.add('selected');
 }
 
   // Highlight selected avatar
@@ -147,7 +149,7 @@ await sb.from('profiles').insert([{ id: data.user.id, name, avatar: selectedAvat
   document.querySelectorAll('#avatarList img').forEach(img => img.classList.remove('selected'));
 });
 
-}
+
 // QUESTIONS DATABASE: 3 subjects × 2 levels × 10 Q each (simplified SAT-ish)
 const QUESTION_DB = {
   "Maths": {
@@ -267,12 +269,7 @@ const QUESTION_DB = {
     ]
   }
 };
-
-
-// --------------- app state ---------------
-let currentUser = null;
-let profile = null;
-
+let selectedAvatar = AVATARS[0]; // default avatar
 let currentTest = null;
 
 // random quote
@@ -329,19 +326,13 @@ btnLogin.addEventListener('click', async (e)=>{
   e.preventDefault();
   const email = loginEmail.value.trim();
   const password = loginPassword.value;
-  if(!email || !password){
-    alert('Enter email and password');
-    return;
+  if(!email || !password){ alert('Enter email and password'); return;   
   }
   btnLogin.disabled = true;
 
-  const { data, error } = await sb.auth.signInWithPassword({ email, password });
-  if(error){
-    alert('Login error: '+error.message);
-    btnLogin.disabled = false;
-    return;
-  }
 
+  const { data, error } = await sb.auth.signInWithPassword({ email, password });
+  if(error){ alert('Login error: '+error.message); btnLogin.disabled = false; return; }
   currentUser = data.user;
   await afterLogin();
   btnLogin.disabled = false;
@@ -355,31 +346,21 @@ async function afterLogin(){
     currentUser = r.data.user;
     if(!currentUser) return;
   }
-
-  const { data, error } = await sb.from('profiles')
-    .select('*')
-    .eq('id', currentUser.id)
-    .single();
-
+  const { data, error } = await sb.from('profiles').select('*').eq('id', currentUser.id).single();
   profile = data;
   showProfileUI();
   await loadDashboardData();
-}
-
+};
 
 // profile UI
 function showProfileUI(){
   authBox.classList.add('hidden');
   profileBox.classList.remove('hidden');
-
-  const displayName = profile?.full_name || currentUser?.email;
-
-  profileName.innerText = displayName;
+  profileName.innerText = profile?.full_name || currentUser?.email;
   profileAvatar.src = profile?.avatar || selectedAvatar;
-  welcomeSmall.innerText = `Welcome, ${displayName}`;
-
+  welcomeSmall.innerText = `Welcome, ${profile?.full_name || currentUser?.email}`;
   showDashboard();
-}
+
 
 
 // logout ✅ *FIXED HERE*
@@ -631,4 +612,6 @@ function showDashboard(){
 document.querySelectorAll('.startTestBtn').forEach(btn=>{
   btn.onclick = ()=> startTest(btn.dataset.subject, btn.dataset.level);
 });
-startTest
+startTest   
+
+
